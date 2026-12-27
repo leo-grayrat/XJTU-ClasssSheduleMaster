@@ -18,7 +18,6 @@ export interface MFAInfo {
   securePhone?: string;
   secureEmail?: string;
   flow: MFAFlow;
-  trustAgent: string;
 }
 
 export interface AccountChoice {
@@ -319,7 +318,6 @@ export class XjtuCasSession {
       gid: '',
       attestServerUrl: '',
       flow: 'sec',
-      trustAgent: 'true',
     };
     if (target === 'jwxt') {
       this.jwxtNeedsSafetyVerify = true;
@@ -629,7 +627,6 @@ export class XjtuCasSession {
               gid: '',
               attestServerUrl: '',
               flow: 'mfa',
-              trustAgent: 'true',
             };
             this.clearSafetyVerify();
             return { mfa_required: true, state: mfaState, isSafetyVerify: false };
@@ -681,7 +678,6 @@ export class XjtuCasSession {
               gid: '',
               attestServerUrl: '',
               flow: 'mfa',
-              trustAgent: 'true',
             };
             this.clearSafetyVerify();
             return { mfa_required: true, state: mfaState, isSafetyVerify: false };
@@ -699,7 +695,7 @@ export class XjtuCasSession {
         return { captcha_required: true };
       }
 
-      return await this.postCASForm(casURL, encPwd, execution, mfaState, fpID, captcha, '', opEpoch);
+      return await this.postCASForm(casURL, encPwd, execution, mfaState, fpID, captcha, opEpoch);
     } catch (err) {
       if (this.epoch === opEpoch) {
         this.clearPendingPassword();
@@ -762,7 +758,6 @@ export class XjtuCasSession {
       securePhone: j.data.securePhone,
       secureEmail: j.data.secureEmail,
       flow,
-      trustAgent: 'true',
     };
 
     return {
@@ -835,8 +830,6 @@ export class XjtuCasSession {
       return { error: '验证码错误' };
     }
 
-    this.currentMFA.trustAgent = 'true';
-
     try {
       if (this.currentMFA.flow === 'sec') {
         const outcome = await this.finishSafetyVerifyLogin(opEpoch);
@@ -871,7 +864,7 @@ export class XjtuCasSession {
           _eventId: 'submit',
           geolocation: '',
           fpVisitorId: this.fpVisitorId,
-          trustAgent: 'true',
+          trustAgent: 'false',
           username: picked.label,
           useDefault: 'false',
         },
@@ -949,7 +942,6 @@ export class XjtuCasSession {
     mfaState: string,
     fpID: string,
     captcha: string,
-    trustAgent: string,
     opEpoch: number,
   ): Promise<LoginOutcome> {
     const resp = await this.http.request(casURL, {
@@ -965,7 +957,7 @@ export class XjtuCasSession {
         _eventId: 'submit',
         geolocation: '',
         fpVisitorId: fpID,
-        trustAgent,
+        trustAgent: 'false',
         submit1: 'Login1',
       },
     });
@@ -1033,7 +1025,6 @@ export class XjtuCasSession {
    */
   private async completeMFALogin(opEpoch: number): Promise<LoginOutcome> {
     const mfaState = this.currentMFA?.state || '';
-    const trustAgent = this.currentMFA?.trustAgent || 'true';
     const pendingPwd = this.getPendingPassword();
     if (!pendingPwd) {
       return { error: '登录临时凭据已超时清除，请重新输入账号密码' };
@@ -1070,7 +1061,6 @@ export class XjtuCasSession {
       mfaState,
       this.fpVisitorId,
       '',
-      trustAgent,
       opEpoch,
     );
   }
