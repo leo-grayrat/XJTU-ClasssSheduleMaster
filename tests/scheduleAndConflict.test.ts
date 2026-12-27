@@ -356,6 +356,25 @@ describe('autoScheduler', () => {
     }
   }
 
+  it('does not claim unknown-time classes are conflict-free', () => {
+    const group = groupsMap.get('COMP3012::NO')!;
+    const known = group.classes[0];
+    const unknown = { ...known, teachingClassId: 'unknown-time', sessions: [] };
+    const prefs = {
+      avoidEarlyMorning: false, avoidEvening: false, minimizeCrossCampus: false,
+      preferCompactDays: false, avoidFullClasses: false, maxResults: 3,
+    };
+    const mixed = solveSchedules([], [{ ...group, classes: [unknown, known] }], prefs);
+    expect(mixed.solutions.length).toBeGreaterThan(0);
+    expect(mixed.solutions.every(s => s.classes.every(c => c.teachingClassId !== 'unknown-time'))).toBe(true);
+    const allUnknown = solveSchedules([], [{ ...group, classes: [unknown] }], prefs);
+    expect(allUnknown.solutions).toHaveLength(0);
+    expect(allUnknown.unsolvableReason).toContain('无法验证无冲突');
+    const lockedUnknown = solveSchedules([unknown], [], prefs);
+    expect(lockedUnknown.solutions).toHaveLength(0);
+    expect(lockedUnknown.unsolvableReason).toContain('无法验证无冲突');
+  });
+
   it('finds conflict-free schedules ranked by user preferences', () => {
     const targetGroups = [
       groupsMap.get('COMP3012::NO')!,

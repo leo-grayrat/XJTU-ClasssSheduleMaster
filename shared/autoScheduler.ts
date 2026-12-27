@@ -125,6 +125,16 @@ export function solveSchedules(
 ): SchedulerResult {
   const maxResults = Math.max(1, Math.min(20, prefs.maxResults || 8));
 
+  const unknownLocked = lockedClasses.find(c => c.sessions.length === 0);
+  if (unknownLocked) {
+    return {
+      solutions: [],
+      totalExplored: 0,
+      truncated: false,
+      unsolvableReason: `已锁定课程「${unknownLocked.courseName}」没有可解析的上课时间，无法验证无冲突。`,
+    };
+  }
+
   // 1. 先校验锁定课程内部是否存在时间冲突
   for (let i = 0; i < lockedClasses.length; i++) {
     for (let j = i + 1; j < lockedClasses.length; j++) {
@@ -147,8 +157,18 @@ export function solveSchedules(
 
   const lockedKeys = new Set(lockedClasses.map((c) => c.courseKey));
   const filteredGroups = targetGroups.filter(
-    (g) => !lockedKeys.has(g.courseKey) && g.classes.length > 0,
+    (g) => !lockedKeys.has(g.courseKey),
   );
+
+  const unknownGroup = filteredGroups.find(g => !g.classes.some(c => c.sessions.length > 0));
+  if (unknownGroup) {
+    return {
+      solutions: [],
+      totalExplored: 0,
+      truncated: false,
+      unsolvableReason: `「${unknownGroup.courseName}」没有上课时间已知的教学班，无法验证无冲突。`,
+    };
+  }
 
   // 初始化时间网格 (7天 x 11节) 与扁平 PreparedClass 索引池
   const grid = new Int32Array(7 * 11);
@@ -167,7 +187,7 @@ export function solveSchedules(
     const seenIds = new Set<string>();
     const candidates: PreparedClass[] = [];
     for (const cls of g.classes) {
-      if (seenIds.has(cls.teachingClassId)) continue;
+      if (cls.sessions.length === 0 || seenIds.has(cls.teachingClassId)) continue;
       seenIds.add(cls.teachingClassId);
       const pc = prepareClass(cls, allPrepared.length, prefs);
       if (canPlace(grid, pc)) {
@@ -183,7 +203,7 @@ export function solveSchedules(
   if (blockedByLocked) {
     const conflictedWith = lockedClasses
       .filter((lc) =>
-        blockedByLocked.group.classes.every((cand) => hasTimeConflict(cand, lc)),
+        blockedByLocked.group.classes.filter(c => c.sessions.length > 0).every((cand) => hasTimeConflict(cand, lc)),
       )
       .map((lc) => lc.courseName);
 
@@ -193,8 +213,8 @@ export function solveSchedules(
       truncated: false,
       unsolvableReason:
         conflictedWith.length > 0
-          ? `「${blockedByLocked.group.courseName}」的全部教学班均与已锁定课程（${conflictedWith.join('、')}）冲突。`
-          : `「${blockedByLocked.group.courseName}」的全部教学班均与当前已锁定课程时间冲突。`,
+          ? `「${blockedByLocked.group.courseName}」的所有时间已知教学班均与已锁定课程（${conflictedWith.join('、')}）冲突。`
+          : `「${blockedByLocked.group.courseName}」的所有时间已知教学班均与当前已锁定课程时间冲突。`,
       conflictPairs: conflictedWith.map((name) => ({
         courseA: blockedByLocked.group.courseName,
         courseB: name,
