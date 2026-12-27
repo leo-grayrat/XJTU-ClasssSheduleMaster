@@ -1,3 +1,4 @@
+import { ModalDialog } from './ModalDialog';
 import { useRef, useState } from 'react';
 import {
   Calendar,
@@ -198,13 +199,9 @@ export function ImportExportModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4"
-      onClick={onClose}
-    >
+    <ModalDialog label="导入导出" className="max-w-xl" onClose={onClose}>
       <div
         className="w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
@@ -417,6 +414,6 @@ export function ImportExportModal({
           </div>
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

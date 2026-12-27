@@ -1,3 +1,4 @@
+import { ModalDialog } from './ModalDialog';
 import { useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import type { CampusInfo, CourseClass, CourseNature, CoursePoolType } from '@shared/types';
@@ -99,13 +100,9 @@ export function ManualCourseModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4"
-      onClick={onClose}
-    >
+    <ModalDialog label="自定义课程" className="max-w-lg" onClose={onClose}>
       <div
         className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
@@ -357,6 +354,6 @@ export function ManualCourseModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalDialog>
   );
 }
